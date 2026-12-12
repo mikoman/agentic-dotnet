@@ -77,12 +77,15 @@ function pluginStatus(harness, configDir) {
 const canonical = path.join(root, 'instructions/global.md');
 report(read(canonical) ? 'PASS' : 'FAIL', 'canonical global instructions');
 equalFile(path.join(home, '.codex/AGENTS.md'), canonical, 'Codex instruction adapter');
-const claude = read(path.join(home, '.claude/CLAUDE.md'));
-report(claude.includes('@' + canonical.replace(/\\/g, '/')) ? 'PASS' : 'FAIL', 'Claude import adapter (file configuration)');
+// Windows can spell the same path with an 8.3 alias or another case. Compare the resolved import target.
+function importsCanonical(file) {
+  const match = /^@(.+)$/m.exec(read(file));
+  try { return Boolean(match) && samePath(match[1].trim(), canonical); } catch { return false; }
+}
+report(importsCanonical(path.join(home, '.claude/CLAUDE.md')) ? 'PASS' : 'FAIL', 'Claude import adapter (file configuration)');
 const extraClaudeHomes = claudeHomes();
 for (const directory of extraClaudeHomes) {
-  const text = read(path.join(directory, 'CLAUDE.md'));
-  report(text.includes('@' + canonical.replace(/\\/g, '/')) ? 'PASS' : 'FAIL', 'Claude import adapter ' + directory + ' (file configuration)');
+  report(importsCanonical(path.join(directory, 'CLAUDE.md')) ? 'PASS' : 'FAIL', 'Claude import adapter ' + directory + ' (file configuration)');
 }
 equalFile(path.join(copilotHome, 'copilot-instructions.md'), canonical, 'Copilot instruction adapter');
 equalFile(path.join(copilotHome, 'mcp-config.json'), path.join(root, 'adapters/copilot/mcp-config.json'), 'Copilot MCP adapter');

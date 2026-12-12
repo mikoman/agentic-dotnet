@@ -72,7 +72,10 @@ test('isolated sync repairs and retires links while preserving unrelated paths',
     assert.equal(piMcp.mcpServers['microsoft-learn'].url, 'https://learn.microsoft.com/api/mcp');
     assert.deepEqual(JSON.parse(fs.readFileSync(piSettings, 'utf8')), piOriginal);
     assert.equal(fs.lstatSync(path.join(userHome, '.cursor/plugins/local/agentic-dotnet')).isSymbolicLink(), false);
-    assert.equal(fs.readFileSync(path.join(personal, 'CLAUDE.md'), 'utf8').includes('@' + path.join(root, 'instructions/global.md').replace(/\\/g, '/')), true);
+    // Windows can spell the same path with an 8.3 alias or another case. Compare the resolved import target.
+    const imported = /^@(.+)$/m.exec(fs.readFileSync(path.join(personal, 'CLAUDE.md'), 'utf8'));
+    assert.ok(imported, 'missing @ import in the extra Claude home');
+    assert.equal(samePath(imported[1].trim(), path.join(root, 'instructions/global.md')), true);
     assert.equal(samePath(path.join(personal, 'skills/code-review'), skill), true);
     assert.equal(fs.readFileSync(path.join(personal, 'skills/synced/keep.txt'), 'utf8'), 'account skill');
   }

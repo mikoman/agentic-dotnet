@@ -9,6 +9,7 @@ All notable changes to this project are documented here.
 - Added `dotnet-winforms` to `excluded_by_default`. It is a new Windows-only upstream plugin.
 - `scripts/update.js` now updates the extra Claude Code homes too. It retries a failed marketplace refresh once and then continues with a warning.
 - `scripts/update.js` now audits and upgrades OMP plugins against the reviewed baseline. It backs up each OMP plugin first. It never passes `--dry-run` to a targeted OMP upgrade, because OMP applies that upgrade anyway.
+- Doctor and the sync test now compare the resolved `@` import target of each `CLAUDE.md`. On Windows the same path can use an 8.3 alias or another case.
 - Fixed doctor and update for the default Claude home. They now leave `CLAUDE_CONFIG_DIR` unset there. Setting it to `~/.claude` made Claude read `~/.claude/.claude.json` and miss user-scope MCP servers.
 - Pinned GitHub Actions to commit SHAs (`actions/checkout` v7.0.1, `actions/setup-node` v7.2.0). Added a weekly Dependabot check for those pins.
 - Removed four synonym-rotation findings from `instructions/global.md`. The ASD-STE100 linter now reports zero violations.
