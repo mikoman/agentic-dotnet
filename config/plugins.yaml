@@ -24,13 +24,16 @@ excluded_by_default:
   - dotnet-advanced
   - dotnet-template-engine
   - dotnet11
+  - dotnet-winforms
 
 harnesses:
   codex: plugin-marketplace
   claude: plugin-marketplace
+  claude-extra-homes: plugin-marketplace-per-CLAUDE_CONFIG_DIR-see-config/claude-homes.json
   omp: plugin-marketplace
   cursor: generated-local-plugin-deployments
   copilot: instructions-skills-and-mcp
   kilo: official-skills-via-skills.paths
   opencode: official-skills-via-skills-list
+  pi: official-skills-via-settings-skills
   t3code: host-of-provider-harnesses

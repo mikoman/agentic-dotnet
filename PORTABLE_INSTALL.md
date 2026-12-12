@@ -80,7 +80,7 @@ Windows tries file symbolic links first. If the account cannot create them, the 
 - OpenCode consumes shared skills through `~/.agents/skills`. When `~/.config/opencode` exists, both platform scripts also link its global `AGENTS.md` and merge the Microsoft Learn MCP server and official .NET skill directories into `opencode.json`. Without the `AGENTS.md` link, OpenCode does not receive the shared instructions.
 - T3 Code is a host. It has no configuration of its own. It starts provider agents such as Claude Code, Codex, and OpenCode, and they use the adapters above. The installer prints its providers. The doctor checks them. See the [T3 Code adapter](adapters/t3code/README.md).
 
-Both platform sync scripts expose shared skills to all seven harnesses. Windows Kilo instruction/MCP support remains partial. Cursor deployment files require a fresh-session check in Customize. Files alone do not prove runtime loading.
+Both platform sync scripts expose shared skills to all eight harnesses. Windows Kilo instruction/MCP support remains partial. Cursor deployment files require a fresh-session check in Customize. Files alone do not prove runtime loading.
 
 Missing harnesses produce warnings, not installation failures. Run the bootstrap again after installing a harness; the process is idempotent.
 
@@ -106,16 +106,16 @@ There is one physical copy under `<central-root>/skills/<skill-name>/`. Both syn
 
 These are symlinks, or directory junctions on Windows when required. Current [Copilot CLI](https://docs.github.com/en/copilot/how-tos/copilot-cli/customize-copilot/add-skills), [Cursor](https://cursor.com/docs/skills), and [Kilo](https://kilo.ai/docs/customize/skills) documentation describes shared skill discovery. Installing the same collection again through a native plugin or a per-harness installer would create competing installations.
 
-### ASD-STE100 for all text output
+### ASD-STE100 and the text-output rule
 
-`asd-ste100` follows the same central storage and discovery paths. The [canonical text-output rule](instructions/global.md#text-output) requires it for all authored text.
-The [canonical J-Space rule](instructions/global.md#j-space-task-control) requires `j-space` across task workflows. Other skills retain their normal triggers.
+`asd-ste100` follows the same central storage and discovery paths. The [canonical text-output rule](instructions/global.md#text-output) applies compact writing rules to all authored text. It loads the full skill for procedures, tool descriptions, errors, inter-agent instructions, system prompts, and documentation.
+The [canonical J-Space rule](instructions/global.md#j-space-task-control) loads `j-space` for multi-stage, multi-file, multi-session, or multi-agent tasks. Other skills retain their normal triggers.
 
 The [task and skill selection rules](instructions/global.md#task-and-skill-selection) apply across languages. Agents select skills for the affected component and task. .NET rules apply only to .NET components. Both platform adapters consume the same canonical file. Installed plugins remain available, but installation does not require their use for every task. See [Work in other languages](README.md#work-in-other-languages).
 
 The requirement also applies to delegated agents. The parent agent must include it in their task instructions if the harness does not pass it to them.
 
-After sync, start a fresh session in each installed harness. Check that it can load `asd-ste100` and identify the text-output rule. Then check a normal answer for short sentences, clear actions, and preserved uncertainty. A configured path alone does not prove that a running session loaded the rule.
+After sync, start a fresh session in each installed harness. Check that it can identify the text-output rule and load `asd-ste100`. Check a normal answer for short sentences, clear actions, and preserved uncertainty. Ask for a tool description and check that the session loads the skill. A configured path alone does not prove that a running session loaded the rule.
 
 The Windows Kilo limits above still apply. Shared skill discovery alone cannot impose a global writing rule. Hosted agents need their own supported instruction and skill distribution. See [the source and verification guide](skills/ASD-STE100.md).
 
@@ -123,7 +123,7 @@ The Windows Kilo limits above still apply. Shared skill discovery alone cannot i
 
 The package includes the complete [J-Space Cognition Suite](skills/J-SPACE.md) at a pinned revision.
 Both sync scripts expose `j-space` through the same paths as other shared skills.
-Agents load it before task execution and select the lightest suitable level. Direct answers need no persistent setup.
+Agents load it for multi-stage, multi-file, multi-session, or multi-agent tasks and select the lightest suitable level. Direct answers and small edits do not load it.
 Specialist skills retain their procedures and invocation policies.
 
 The executable controllers require Python 3.10 or later. Use `python3` on macOS/Linux or `py -3` on Windows.
@@ -134,7 +134,7 @@ Start a fresh session and check skill discovery and one representative task in e
 
 In Codex, the new skills are available on the next turn; if an existing session retains an old list, start a new session. Other harnesses may need a new session or reload. In Copilot CLI use `/skills reload`, `/skills list`, and `/skills info grilling`; in Cursor check Customize → Skills; in Kilo use `/reload` or start a new session; in OMP run `omp skill list` or start a new session. In OpenCode, run `opencode reload` when a background service runs. Then start a new session. In T3 Code, start a new thread. Check the skill picker/list where the installed harness provides one.
 
-Request a retained specialist by name. Use `grilling` with `domain-modeling` when an interview needs glossary or ADR updates. J-Space controls task execution and continuation state.
+Request a retained specialist by name. Use `grilling` with `domain-modeling` when an interview needs glossary or ADR updates. J-Space controls execution and continuation state for larger tasks.
 Before adopting tracker and domain-document conventions, invoke `setup-matt-pocock-skills` **inside the application repository**.
 It configures project-local `docs/agents/*.md` and an existing `AGENTS.md` or `CLAUDE.md`. The global installation makes the skills available.
 

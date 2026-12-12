@@ -132,3 +132,18 @@ test('bounded command returns after a timeout', t => {
   assert.equal(result.error?.code, 'ETIMEDOUT');
   assert.ok(Date.now() - start < 5000);
 });
+
+test('claudeHomes expands ~, skips missing homes, and excludes the default home', t => {
+  const directory = fixture(t);
+  const userHome = path.join(directory, 'user');
+  const root = path.join(directory, 'central');
+  fs.mkdirSync(path.join(userHome, '.claude_personal'), { recursive: true });
+  fs.mkdirSync(path.join(userHome, '.claude'), { recursive: true });
+  write(root, 'config/claude-homes.json', JSON.stringify({ homes: ['~/.claude_personal', '~/.claude_personal', '~/.claude', '~/missing', 42] }));
+  const script = "console.log(JSON.stringify(require(process.argv[1]).claudeHomes()))";
+  const result = run(process.execPath, ['-e', script, path.join(__dirname, '../scripts/managed.js')], 15000, {
+    env: { ...process.env, AGENTIC_DOTNET_HOME: root, AGENTIC_DOTNET_USER_HOME: userHome },
+  });
+  assert.equal(result.status, 0, result.stderr);
+  assert.deepEqual(JSON.parse(result.stdout), [path.join(userHome, '.claude_personal')]);
+});

@@ -4,7 +4,7 @@ T3 Code is a desktop host. It has no instruction, skill, or MCP settings of its 
 
 | T3 provider | Configuration it reads | Prepared by |
 | --- | --- | --- |
-| `claudeAgent` | `~/.claude/CLAUDE.md`, `~/.claude/skills`, Claude Code plugins | Claude Code adapter |
+| `claudeAgent` | `~/.claude/CLAUDE.md`, `~/.claude/skills`, Claude Code plugins. A custom home (for example `~/.claude_personal`) reads the same files in that home. | Claude Code adapter. Custom homes: `config/claude-homes.json` |
 | `codex` | `~/.codex/AGENTS.md`, `~/.agents/skills`, Codex plugins | Codex adapter |
 | `opencode` | `~/.config/opencode/AGENTS.md`, `opencode.json`, `~/.agents/skills` | [OpenCode adapter](../opencode/README.md) |
 | `cursor` | `~/.cursor/plugins/local`, `~/.agents/skills` | Cursor adapter |
@@ -22,7 +22,7 @@ Limitations:
 - T3 Code reads provider configuration at provider start. Start a new thread after sync.
 - Doctor reads the T3 settings file and the provider caches. It reads only whitelisted, non-secret fields. It never opens the `secrets` or `clerk` directories. It never prints a settings value.
 - The skill caches show what T3 Code last saw. Open T3 Code to refresh them. T3 Code 0.1.x lists no skills for OpenCode. OpenCode still loads them. Doctor checks the OpenCode files.
-- A provider instance with a custom home path (`CODEX_HOME` or `CLAUDE_CONFIG_DIR`) reads another directory. Sync configures default homes only. Doctor warns about such an instance.
+- A provider instance with a custom home path (`CODEX_HOME` or `CLAUDE_CONFIG_DIR`) reads another directory. Sync configures default homes and the Claude Code homes in `config/claude-homes.json`. Doctor warns about any other custom home.
 - The MCP server that T3 Code offers to outside agents is separate. This package does not configure it.
 - A remote T3 environment runs providers on its own machine. Run this package on the machine that hosts the T3 server.
 - Set `T3CODE_HOME` when T3 Code uses a directory other than `~/.t3`.

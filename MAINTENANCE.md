@@ -25,6 +25,8 @@ Native marketplaces choose the available version. The reviewed version file is a
 
 For same-version Claude content drift, apply can reinstall the affected plugin through Claude's CLI. It keeps persistent plugin data and does not prune dependencies. A failed reinstall is reported. The prior official files remain in the backup.
 
+Update also covers the extra Claude Code homes in `config/claude-homes.json`. A marketplace refresh that fails is retried once. After a second failure, update continues with the current snapshot and reports each plugin that stays old. Codex 0.177 stops its marketplace clone after 30 seconds. On a slow connection the Codex plugins can therefore stay one release behind. Doctor reports that drift.
+
 The official Cursor, Kilo, and OpenCode cache is pinned to the reviewed commit. Install prepares that cache. Sync does not fetch upstream changes.
 
 ## Optional review tool
@@ -39,7 +41,7 @@ Run these checks from the central root:
 
 ```sh
 node scripts/validate-skills.js
-node --test tests/managed.test.js tests/omp-mcp-merge.test.js tests/opencode-config-merge.test.js tests/sync.test.js tests/t3code.test.js
+node --test tests/managed.test.js tests/omp-mcp-merge.test.js tests/opencode-config-merge.test.js tests/pi-config-merge.test.js tests/sync.test.js tests/t3code.test.js
 node scripts/release-files.js
 python3 skills/j-space/scripts/verify_suite.py
 ```

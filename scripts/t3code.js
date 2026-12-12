@@ -31,6 +31,10 @@ function t3Home() {
   return process.env.T3CODE_HOME ? path.resolve(process.env.T3CODE_HOME) : path.join(home, '.t3');
 }
 
+function resolveHome(value) {
+  return path.resolve(value === '~' || value.startsWith('~/') || value.startsWith('~\\') ? path.join(home, value.slice(1)) : value);
+}
+
 function isDirectory(directory) {
   try { return fs.statSync(directory).isDirectory(); } catch { return false; }
 }
@@ -75,6 +79,7 @@ function inspect(directory = t3Home()) {
       installed: cache.installed === true,
       skills: skillNames(cache),
       customHome: false,
+      homePath: null,
     });
   }
 
@@ -89,10 +94,12 @@ function inspect(directory = t3Home()) {
       installed: false,
       skills: [],
       customHome: false,
+      homePath: null,
     };
     if (typeof entry.enabled === 'boolean') { provider.enabled = entry.enabled; }
     const config = isPlainObject(entry.config) ? entry.config : {};
     provider.customHome = typeof config.homePath === 'string' && config.homePath.trim() !== '';
+    provider.homePath = provider.customHome ? resolveHome(config.homePath.trim()) : null;
     providers.set(instance, provider);
   }
 
@@ -111,7 +118,8 @@ function findings(info, options) {
     if (!provider.enabled || !provider.installed) { continue; }
     const label = 'T3 provider ' + provider.instance;
     if (provider.driver === 'claudeAgent' || provider.driver === 'codex') {
-      if (provider.customHome) {
+      const managed = provider.customHome && (options.managedHomes || []).includes(provider.homePath);
+      if (provider.customHome && !managed) {
         out.push(['WARN', label + ' uses a custom home path. This package configures the default home only.']);
       } else if (provider.skills.length === 0) {
         out.push(['WARN', label + ' has an empty skill cache. Open T3 Code to refresh it. Run doctor again.']);

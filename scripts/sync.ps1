@@ -214,6 +214,14 @@ $claudePath = $GlobalInstructions -replace '\\', '/'
 $claudeContent = "<!-- Managed by .agentic-dotnet; edit $claudePath instead. -->`r`n@$claudePath`r`n"
 Set-ManagedTextFile -Destination (Join-Path $UserHome '.claude\CLAUDE.md') -Content $claudeContent
 
+# Extra Claude Code homes (for example the T3 Code provider ClaudePersonal) use the same adapter.
+if (-not (Get-Command node -ErrorAction SilentlyContinue)) { throw 'Node.js 18 or later is required.' }
+$ClaudeHomes = @(& node (Join-Path $RootDir 'scripts\claude-homes.js') | Where-Object { $_ })
+if ($LASTEXITCODE -ne 0) { throw 'Could not read config/claude-homes.json.' }
+foreach ($claudeHome in $ClaudeHomes) {
+    Set-ManagedTextFile -Destination (Join-Path $claudeHome 'CLAUDE.md') -Content $claudeContent
+}
+
 New-ManagedLinkOrFallback -Source $GlobalInstructions -Destination (Join-Path $CopilotDir 'copilot-instructions.md') -Mode Content
 New-ManagedLinkOrFallback -Source (Join-Path $RootDir 'adapters\copilot\mcp-config.json') -Destination (Join-Path $CopilotDir 'mcp-config.json') -Mode ExactCopy
 
@@ -232,6 +240,12 @@ if (Test-Path -LiteralPath $OpenCodeDir -PathType Container) {
     & node (Join-Path $RootDir 'scripts\opencode-config-merge.js') (Join-Path $OpenCodeDir 'opencode.json') $BackupRoot
     if ($LASTEXITCODE -ne 0) { Write-SyncWarning 'OpenCode config merge failed' }
 }
+$PiDir = Join-Path $UserHome '.pi\agent'
+if (Test-Path -LiteralPath $PiDir -PathType Container) {
+    New-ManagedLinkOrFallback -Source $GlobalInstructions -Destination (Join-Path $PiDir 'AGENTS.md') -Mode Content
+    & node (Join-Path $RootDir 'scripts\pi-config-merge.js') $PiDir $BackupRoot
+    if ($LASTEXITCODE -ne 0) { Write-SyncWarning 'Pi config merge failed' }
+}
 New-ManagedLinkOrFallback -Source (Join-Path $RootDir 'adapters\code-review\rule.json') -Destination (Join-Path $UserHome '.opencodereview\rule.json') -Mode ExactCopy
 
 foreach ($skill in Get-ChildItem -LiteralPath (Join-Path $RootDir 'skills') -Directory -ErrorAction SilentlyContinue) {
@@ -241,6 +255,9 @@ foreach ($skill in Get-ChildItem -LiteralPath (Join-Path $RootDir 'skills') -Dir
     }
     New-ManagedLinkOrFallback -Source $skill.FullName -Destination (Join-Path $UserHome ".agents\skills\$($skill.Name)") -Mode Directory
     New-ManagedLinkOrFallback -Source $skill.FullName -Destination (Join-Path $UserHome ".claude\skills\$($skill.Name)") -Mode Directory
+    foreach ($claudeHome in $ClaudeHomes) {
+        New-ManagedLinkOrFallback -Source $skill.FullName -Destination (Join-Path $claudeHome "skills\$($skill.Name)") -Mode Directory
+    }
 }
 
 $canonicalSkills = [IO.Path]::GetFullPath((Join-Path $RootDir 'skills')).TrimEnd([char[]]@('\', '/'))
@@ -249,7 +266,7 @@ $pathComparison = if ([IO.Path]::DirectorySeparatorChar -eq '\') {
 } else {
     [StringComparison]::Ordinal
 }
-foreach ($skillsRoot in @((Join-Path $UserHome '.agents\skills'), (Join-Path $UserHome '.claude\skills'))) {
+foreach ($skillsRoot in @((Join-Path $UserHome '.agents\skills'), (Join-Path $UserHome '.claude\skills')) + @($ClaudeHomes | ForEach-Object { Join-Path $_ 'skills' })) {
     foreach ($entry in Get-ChildItem -LiteralPath $skillsRoot -Force -ErrorAction SilentlyContinue) {
         if (-not ($entry.Attributes -band [IO.FileAttributes]::ReparsePoint)) {
             continue

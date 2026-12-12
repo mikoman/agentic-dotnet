@@ -2,6 +2,21 @@
 
 All notable changes to this project are documented here.
 
+## 1.5.0 - 2026-12-12
+
+- Changed `asd-ste100` and `j-space` from always-loaded to on-demand. Together they added about 28 KB to every session. A compact set of writing rules in `instructions/global.md` now applies to all text. The full `asd-ste100` skill loads for procedures, tool descriptions, errors, agent instructions, system prompts, and documentation. `j-space` loads for multi-stage, multi-file, multi-session, or multi-agent tasks. Updated the install contract, guides, and source records.
+- Moved the reviewed `dotnet/skills` baseline from `4be92ce` to `11b7f5f` (2026-12-11). The selected plugins changed only in skill text, references, agent notes, and versions. They add no hooks, MCP servers, or scripts. New skills include `csharp-expert`, `dotnet-breaking-changes`, `troubleshoot-binlog-mcp`, and `eliminate-redundant-restores`.
+- Added `dotnet-winforms` to `excluded_by_default`. It is a new Windows-only upstream plugin.
+- `scripts/update.js` now updates the extra Claude Code homes too. It retries a failed marketplace refresh once and then continues with a warning.
+- `scripts/update.js` now audits and upgrades OMP plugins against the reviewed baseline. It backs up each OMP plugin first. It never passes `--dry-run` to a targeted OMP upgrade, because OMP applies that upgrade anyway.
+- Fixed doctor and update for the default Claude home. They now leave `CLAUDE_CONFIG_DIR` unset there. Setting it to `~/.claude` made Claude read `~/.claude/.claude.json` and miss user-scope MCP servers.
+- Pinned GitHub Actions to commit SHAs (`actions/checkout` v7.0.1, `actions/setup-node` v7.2.0). Added a weekly Dependabot check for those pins.
+- Removed four synonym-rotation findings from `instructions/global.md`. The ASD-STE100 linter now reports zero violations.
+- Added extra Claude Code homes. `config/claude-homes.json` lists them. The first entry is `~/.claude_personal`, the home of the T3 Code provider ClaudePersonal. Sync writes the managed `CLAUDE.md` import and the shared skill links into each existing home. Install adds the official .NET marketplace, the declared plugins, and Microsoft Learn MCP through `CLAUDE_CONFIG_DIR`. It backs up `.claude.json` and `settings.json` first. Doctor checks each home. Unrelated skills such as `skills/synced` stay in place.
+- Added Pi integration. A link at `~/.pi/agent/AGENTS.md` gives Pi the shared instructions. Pi discovers the shared skills from `~/.agents/skills`.
+- Added a Pi config merge. It adds the Microsoft Learn MCP server to `~/.pi/agent/mcp.json` and the official .NET skill directories to the `skills` array in `~/.pi/agent/settings.json`. It keeps all other settings and servers. It lists only existing skill directories. Backups use mode 0600.
+- Added Pi steps to install, sync, and doctor on both platforms. Added Pi adapter notes, tests, and release allowlist entries.
+
 ## 1.4.0 - 2026-11-16
 
 - Added OpenCode integration. A link at `~/.config/opencode/AGENTS.md` now gives OpenCode the shared instructions. Without it, OpenCode 2.2.5 did not send them to the model.

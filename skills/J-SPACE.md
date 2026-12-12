@@ -10,7 +10,7 @@
 The suite contains one skill, 13 modules, seven references, and standard-library Python helpers.
 Keep one physical copy under `skills/j-space/`. The existing sync scripts expose it through the shared skill paths.
 
-The [canonical J-Space rule](../instructions/global.md#j-space-task-control) applies across tasks and other skill workflows.
+The [canonical J-Space rule](../instructions/global.md#j-space-task-control) loads the skill for multi-stage, multi-file, multi-session, or multi-agent tasks, including those that use other skills. Direct answers and small edits do not load it.
 Keep shared selection policy in that file. Specialist skills retain their procedures and invocation restrictions.
 Generated harness adapters receive the same rule through sync.
 

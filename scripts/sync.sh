@@ -77,6 +77,15 @@ ensure_symlink "$GLOBAL_INSTRUCTIONS" "${USER_HOME}/.codex/AGENTS.md"
 claude_adapter=$(mktemp "${TMPDIR:-/tmp}/agentic-dotnet-claude.XXXXXX")
 printf '<!-- Managed by .agentic-dotnet; edit %s instead. -->\n@%s\n' "$GLOBAL_INSTRUCTIONS" "$GLOBAL_INSTRUCTIONS" > "$claude_adapter"
 ensure_managed_file "$claude_adapter" "${USER_HOME}/.claude/CLAUDE.md" '.agentic-dotnet'
+
+# Extra Claude Code homes (for example the T3 Code provider ClaudePersonal) use the same adapter.
+CLAUDE_HOMES=()
+while IFS= read -r claude_home; do
+  [ -n "$claude_home" ] && CLAUDE_HOMES+=("$claude_home")
+done < <(node "${ROOT_DIR}/scripts/claude-homes.js")
+for claude_home in ${CLAUDE_HOMES[@]+"${CLAUDE_HOMES[@]}"}; do
+  ensure_managed_file "$claude_adapter" "${claude_home}/CLAUDE.md" '.agentic-dotnet'
+done
 rm -f "$claude_adapter"
 ensure_symlink "$GLOBAL_INSTRUCTIONS" "${COPILOT_DIR}/copilot-instructions.md"
 ensure_symlink "${ROOT_DIR}/adapters/copilot/mcp-config.json" "${COPILOT_DIR}/mcp-config.json"
@@ -123,6 +132,13 @@ if [ -d "${USER_HOME}/.config/opencode" ]; then
   fi
 fi
 
+if [ -d "${USER_HOME}/.pi/agent" ]; then
+  ensure_symlink "$GLOBAL_INSTRUCTIONS" "${USER_HOME}/.pi/agent/AGENTS.md"
+  if ! node "${ROOT_DIR}/scripts/pi-config-merge.js" "${USER_HOME}/.pi/agent" "$BACKUP_DIR"; then
+    warn 'Pi config merge failed'
+  fi
+fi
+
 node "${ROOT_DIR}/scripts/cursor-adapter.js"
 node "${ROOT_DIR}/scripts/review-adapter.js"
 ensure_symlink "${ROOT_DIR}/adapters/code-review/rule.json" "${USER_HOME}/.opencodereview/rule.json"
@@ -133,9 +149,16 @@ for skill_dir in "${ROOT_DIR}"/skills/*; do
   skill_name=$(basename "$skill_dir")
   ensure_symlink "$skill_dir" "${USER_HOME}/.agents/skills/${skill_name}"
   ensure_symlink "$skill_dir" "${USER_HOME}/.claude/skills/${skill_name}"
+  for claude_home in ${CLAUDE_HOMES[@]+"${CLAUDE_HOMES[@]}"}; do
+    ensure_symlink "$skill_dir" "${claude_home}/skills/${skill_name}"
+  done
 done
 
-for skills_root in "${USER_HOME}/.agents/skills" "${USER_HOME}/.claude/skills"; do
+SKILL_ROOTS=("${USER_HOME}/.agents/skills" "${USER_HOME}/.claude/skills")
+for claude_home in ${CLAUDE_HOMES[@]+"${CLAUDE_HOMES[@]}"}; do
+  SKILL_ROOTS+=("${claude_home}/skills")
+done
+for skills_root in "${SKILL_ROOTS[@]}"; do
   find "$skills_root" -mindepth 1 -maxdepth 1 -type l -print0 2>/dev/null | while IFS= read -r -d '' link; do
     target=$(readlink "$link")
     case "$target" in

@@ -42,6 +42,13 @@ test('isolated sync repairs and retires links while preserving unrelated paths',
   const opencodeOriginal = { model: 'local/model', provider: { local: { options: { apiKey: 'TEST-KEY-VALUE' } } } };
   fs.mkdirSync(path.dirname(opencodeConfig), { recursive: true });
   fs.writeFileSync(opencodeConfig, JSON.stringify(opencodeOriginal));
+  const piSettings = path.join(userHome, '.pi/agent/settings.json');
+  const piOriginal = { defaultProvider: 'local', defaultModel: 'local-model' };
+  fs.mkdirSync(path.dirname(piSettings), { recursive: true });
+  fs.writeFileSync(piSettings, JSON.stringify(piOriginal));
+  const personal = path.join(userHome, '.claude_personal');
+  fs.mkdirSync(path.join(personal, 'skills/synced'), { recursive: true });
+  fs.writeFileSync(path.join(personal, 'skills/synced/keep.txt'), 'account skill');
   const env = { ...process.env, AGENTIC_DOTNET_HOME: root, AGENTIC_DOTNET_USER_HOME: userHome, COPILOT_HOME: path.join(userHome, 'custom-copilot'), AGENTIC_DOTNET_REPLACE_EXISTING: '0' };
   const powershell = process.platform === 'win32' || process.env.AGENTIC_TEST_PWSH;
   const command = powershell ? (process.env.AGENTIC_TEST_PWSH || 'pwsh') : 'bash';
@@ -60,12 +67,20 @@ test('isolated sync repairs and retires links while preserving unrelated paths',
     assert.deepEqual(opencode.mcp.servers['microsoft-learn'], { type: 'remote', url: 'https://learn.microsoft.com/api/mcp' });
     assert.deepEqual(opencode.provider, opencodeOriginal.provider);
     assert.equal(opencode.model, opencodeOriginal.model);
+    assert.equal(fs.readFileSync(path.join(userHome, '.pi/agent/AGENTS.md'), 'utf8').includes('# Global coding-agent instructions'), true);
+    const piMcp = JSON.parse(fs.readFileSync(path.join(userHome, '.pi/agent/mcp.json'), 'utf8'));
+    assert.equal(piMcp.mcpServers['microsoft-learn'].url, 'https://learn.microsoft.com/api/mcp');
+    assert.deepEqual(JSON.parse(fs.readFileSync(piSettings, 'utf8')), piOriginal);
     assert.equal(fs.lstatSync(path.join(userHome, '.cursor/plugins/local/agentic-dotnet')).isSymbolicLink(), false);
+    assert.equal(fs.readFileSync(path.join(personal, 'CLAUDE.md'), 'utf8').includes('@' + path.join(root, 'instructions/global.md').replace(/\\/g, '/')), true);
+    assert.equal(samePath(path.join(personal, 'skills/code-review'), skill), true);
+    assert.equal(fs.readFileSync(path.join(personal, 'skills/synced/keep.txt'), 'utf8'), 'account skill');
   }
   fs.rmSync(retired, { recursive: true });
   fs.rmSync(external, { recursive: true });
   const result = spawnSync(command, args, { env, encoding: 'utf8', timeout: 30000 });
   assert.equal(result.status, 0, result.stdout + result.stderr);
+  assert.throws(() => fs.lstatSync(path.join(personal, 'skills/retired-skill')), { code: 'ENOENT' });
   for (const prefix of ['.agents/skills', '.claude/skills']) {
     const discovery = path.join(userHome, prefix);
     assert.throws(() => fs.lstatSync(path.join(discovery, 'retired-skill')), { code: 'ENOENT' });

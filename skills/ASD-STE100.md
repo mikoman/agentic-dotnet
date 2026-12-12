@@ -14,7 +14,7 @@ All seven upstream files are retained. The local entry moves the version field i
 
 Keep one physical copy under `skills/asd-ste100/`. The existing sync scripts expose it through `~/.agents/skills/asd-ste100` and `~/.claude/skills/asd-ste100`.
 
-The [canonical text-output rule](../instructions/global.md#text-output) requires this skill for all authored text. It expands the upstream triggers, including creative and marketing text. Keep that requirement in the canonical instructions. Preserve the upstream skill files when changing local policy.
+The [canonical text-output rule](../instructions/global.md#text-output) applies compact writing rules to all authored text. It loads this skill for procedures, tool descriptions, errors, inter-agent instructions, system prompts, and documentation. Those rules also cover creative and marketing text, which the upstream skill excludes. Keep that requirement in the canonical instructions. Preserve the upstream skill files when changing local policy.
 
 Delegated agents must receive the same requirement. Their task instructions must include it when the harness does not pass the canonical instructions to them.
 
@@ -46,7 +46,7 @@ The linter needs Python 3. Reading and applying the skill does not require runni
 python3 skills/asd-ste100/scripts/ste-lint.py path/to/document.md
 ```
 
-Start a fresh session in each installed harness. Check that it can load the skill and identify the all-text rule. Check a normal answer without an explicit skill request. It should use clear sentences and preserve technical terms, facts, and uncertainty.
+Start a fresh session in each installed harness. Check that it can load the skill and identify the text-output rule. Check a normal answer without an explicit skill request. Ask for a tool description and check that the session loads the skill. It should use clear sentences and preserve technical terms, facts, and uncertainty.
 
 The linter checks selected structural rules. It cannot prove factual accuracy or full ASD-STE100 compliance. The skill does not include the official ASD dictionary.
 

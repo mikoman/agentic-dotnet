@@ -61,7 +61,7 @@ test('inspect reads only whitelisted fields and never returns a planted secret',
   const info = inspect(makeHome(t));
   assert.equal(info.version, '0.1.7');
   assert.deepEqual(info.providers.map(provider => provider.instance), ['claudeAgent', 'codex', 'codex-work', 'cursor', 'opencode', 'pi']);
-  assert.deepEqual(Object.keys(info.providers[0]).sort(), ['customHome', 'driver', 'enabled', 'installed', 'instance', 'skills']);
+  assert.deepEqual(Object.keys(info.providers[0]).sort(), ['customHome', 'driver', 'enabled', 'homePath', 'installed', 'instance', 'skills']);
   assert.equal(JSON.stringify(info).includes(SECRET), false);
   assert.equal(info.providers.find(provider => provider.instance === 'codex-work').customHome, true);
   assert.equal(info.providers.find(provider => provider.instance === 'opencode').customHome, false);
@@ -104,4 +104,18 @@ test('command line summary uses T3CODE_HOME, lists providers, and prints no secr
   const absent = spawnSync(process.execPath, [script], { encoding: 'utf8', timeout: 15000, env: { ...process.env, T3CODE_HOME: path.join(directory, 'missing') } });
   assert.equal([3, 4].includes(absent.status), true);
   assert.equal(absent.stdout, '');
+});
+
+test('findings accept a custom Claude home that this package manages', t => {
+  const directory = makeHome(t);
+  const settingsFile = path.join(directory, 'userdata/settings.json');
+  const settings = JSON.parse(fs.readFileSync(settingsFile, 'utf8'));
+  settings.providerInstances['claudeAgent_personal'] = { driver: 'claudeAgent', enabled: true, config: { homePath: '/managed/home' } };
+  settings.providerInstances['claudeOther'] = { driver: 'claudeAgent', enabled: true, config: { homePath: '/unmanaged/home' } };
+  write(settingsFile, settings);
+  write(path.join(directory, 'caches/claudeAgent_personal.json'), cache('claudeAgent', { instanceId: 'claudeAgent_personal', skills: skills(...REQUIRED) }));
+  write(path.join(directory, 'caches/claudeOther.json'), cache('claudeAgent', { instanceId: 'claudeOther', skills: skills(...REQUIRED) }));
+  const text = describe(findings(inspect(directory), { requiredSkills: REQUIRED, managedHomes: [path.resolve('/managed/home')] }));
+  assert.match(text, /PASS T3 provider claudeAgent_personal skill cache lists the shared skills/);
+  assert.match(text, /WARN T3 provider claudeOther uses a custom home path/);
 });

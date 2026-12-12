@@ -1,16 +1,49 @@
 #!/usr/bin/env node
 'use strict';
 
-const { plugins, run } = require('./managed');
+const fs = require('fs');
+const path = require('path');
+const { root, plugins, claudeHomes, run } = require('./managed');
 let failures = 0;
+let currentEnv;
+let currentLabel = '';
+let currentBackup = null;
+const backupRoot = path.join(root, 'backups', 'install-' + new Date().toISOString().replace(/[-:T]/g, '').slice(0, 14));
 function warn(message) { console.log('[install] WARN ' + message); }
-function checked(harness, args) {
-  const result = run(harness, args, 60000);
-  if (result.status !== 0) { failures++; warn(harness + ' command failed or timed out: ' + args.slice(0, 3).join(' ')); }
+function options() { return currentEnv ? { env: currentEnv } : {}; }
+// Copy the two files that Claude Code changes in a configuration home. Run before the first change.
+function backupClaudeHome() {
+  if (!currentBackup || currentBackup.done) { return; }
+  currentBackup.done = true;
+  for (const name of ['.claude.json', 'settings.json']) {
+    const source = path.join(currentBackup.directory, name);
+    if (!fs.existsSync(source)) { continue; }
+    const destination = path.join(backupRoot, source.replace(/^[\\/]+/, '').replace(/^([A-Za-z]):/, '$1'));
+    fs.mkdirSync(path.dirname(destination), { recursive: true });
+    fs.copyFileSync(source, destination);
+  }
+}
+function checked(harness, args, mutating = false) {
+  if (mutating) { backupClaudeHome(); }
+  const result = run(harness, args, 60000, options());
+  if (result.status !== 0) { failures++; warn(currentLabel + ' command failed or timed out: ' + args.slice(0, 3).join(' ')); }
   return result;
 }
-for (const harness of ['codex', 'claude']) {
-  const available = run(harness, ['--version']);
+function claudeEnvironment(directory) {
+  const env = { ...process.env };
+  if (directory) { env.CLAUDE_CONFIG_DIR = directory; } else { delete env.CLAUDE_CONFIG_DIR; }
+  return env;
+}
+const targets = [{ harness: 'codex', label: 'codex' }, { harness: 'claude', label: 'claude', env: claudeEnvironment(null) }];
+for (const directory of claudeHomes()) {
+  targets.push({ harness: 'claude', label: 'claude (' + directory + ')', env: claudeEnvironment(directory), directory });
+}
+for (const target of targets) {
+  const harness = target.harness;
+  currentEnv = target.env;
+  currentLabel = target.label;
+  currentBackup = target.directory ? { directory: target.directory, done: false } : null;
+  const available = run(harness, ['--version'], 15000, options());
   if (available.error?.code === 'ENOENT' || (process.platform === 'win32' && available.status === 1 && !available.stdout)) {
     warn(harness + ' unavailable. Its file adapters are prepared.'); continue;
   }
@@ -22,7 +55,7 @@ for (const harness of ['codex', 'claude']) {
   if (!marketplaces.stdout.includes('dotnet-agent-skills')) {
     if (checked(harness, ['plugin', 'marketplace', 'add', '--help']).status !== 0) { continue; }
     const args = ['plugin', 'marketplace', 'add', ...(harness === 'claude' ? ['--scope', 'user'] : []), 'dotnet/skills'];
-    if (checked(harness, args).status !== 0) { continue; }
+    if (checked(harness, args, true).status !== 0) { continue; }
   }
   const query = harness === 'codex' ? ['plugin', 'list', '--marketplace', 'dotnet-agent-skills', '--json'] : ['plugin', 'list', '--json'];
   const result = checked(harness, query);
@@ -33,20 +66,20 @@ for (const harness of ['codex', 'claude']) {
   for (const name of plugins()) {
     const existing = entries.find(entry => harness === 'codex' ? entry.name === name && entry.marketplaceName === 'dotnet-agent-skills' && entry.installed : entry.id === name + '@dotnet-agent-skills');
     if (existing) {
-      console.log('[install] Preserve ' + harness + '/' + name + (existing.enabled === false ? ' (disabled)' : ' (installed)'));
+      console.log('[install] Preserve ' + target.label + '/' + name + (existing.enabled === false ? ' (disabled)' : ' (installed)'));
       continue;
     }
-    checked(harness, ['plugin', verb, ...(harness === 'claude' ? ['--scope', 'user'] : []), name + '@dotnet-agent-skills']);
+    checked(harness, ['plugin', verb, ...(harness === 'claude' ? ['--scope', 'user'] : []), name + '@dotnet-agent-skills'], true);
   }
-  const mcp = run(harness, ['mcp', 'get', 'microsoft-learn']);
-  if (mcp.status === 0) { console.log('[install] Preserve ' + harness + ' Microsoft Learn registration'); }
-  else if (mcp.error || mcp.signal) { failures++; warn(harness + ' MCP status unknown. No change attempted.'); }
+  const mcp = run(harness, ['mcp', 'get', 'microsoft-learn'], 15000, options());
+  if (mcp.status === 0) { console.log('[install] Preserve ' + target.label + ' Microsoft Learn registration'); }
+  else if (mcp.error || mcp.signal) { failures++; warn(target.label + ' MCP status unknown. No change attempted.'); }
   else {
     if (checked(harness, ['mcp', 'add', '--help']).status !== 0) { continue; }
     const args = harness === 'codex'
       ? ['mcp', 'add', 'microsoft-learn', '--url', 'https://learn.microsoft.com/api/mcp']
       : ['mcp', 'add', '--scope', 'user', '--transport', 'http', 'microsoft-learn', 'https://learn.microsoft.com/api/mcp'];
-    checked(harness, args);
+    checked(harness, args, true);
   }
 }
 function configureOmp() {

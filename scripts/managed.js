@@ -26,6 +26,29 @@ function plugins(directory = root) {
   return [...new Set(names)];
 }
 
+// Extra Claude Code homes (a second CLAUDE_CONFIG_DIR, such as a T3 Code provider home).
+// config/claude-homes.json declares them. Only existing directories are returned.
+function claudeHomes(directory = root) {
+  let declared = [];
+  try {
+    const parsed = JSON.parse(fs.readFileSync(path.join(directory, 'config/claude-homes.json'), 'utf8'));
+    if (Array.isArray(parsed.homes)) { declared = parsed.homes; }
+  } catch { return []; }
+  const defaultHome = path.resolve(home, '.claude');
+  const result = [];
+  for (const entry of declared) {
+    if (typeof entry !== 'string' || !entry.trim()) { continue; }
+    const expanded = entry === '~' || entry.startsWith('~/') || entry.startsWith('~\\')
+      ? path.join(home, entry.slice(1))
+      : entry;
+    const resolved = path.resolve(expanded);
+    let isDirectory = false;
+    try { isDirectory = fs.statSync(resolved).isDirectory(); } catch {}
+    if (isDirectory && resolved !== defaultHome && !result.includes(resolved)) { result.push(resolved); }
+  }
+  return result;
+}
+
 function officialSkillsDirectory(name) {
   return path.join(home, '.cache/agentic-dotnet/dotnet-skills/plugins', name, 'skills');
 }
@@ -93,4 +116,4 @@ function treeDigest(directory) {
   return crypto.createHash('sha256').update(JSON.stringify(entries)).digest('hex');
 }
 
-module.exports = { root, home, copilotHome, plugins, officialSkillsDirectory, run, stableVersionAtLeast, exists, samePath, files, digest, treeDigest };
+module.exports = { root, home, copilotHome, plugins, claudeHomes, officialSkillsDirectory, run, stableVersionAtLeast, exists, samePath, files, digest, treeDigest };

@@ -2,7 +2,7 @@
 
 [![Build status](https://github.com/mikoman/agentic-dotnet/actions/workflows/validate.yml/badge.svg)](https://github.com/mikoman/agentic-dotnet/actions/workflows/validate.yml)
 
-`agentic-dotnet` keeps your local coding-agent configuration in one directory. It supports Codex, Claude Code, GitHub Copilot CLI, Cursor, Kilo, OMP, and OpenCode. It also checks the agents that the T3 Code desktop host starts.
+`agentic-dotnet` keeps your local coding-agent configuration in one directory. It supports Codex, Claude Code, GitHub Copilot CLI, Cursor, Kilo, OMP, OpenCode, and Pi. It also checks the agents that the T3 Code desktop host starts.
 
 A **harness** is the application that runs an agent. This repository gives supported harnesses shared instructions, reusable skills, and selected external tools. A **host** such as T3 Code starts harnesses and has no configuration of its own.
 
@@ -32,7 +32,7 @@ The package configures existing applications. Install your agent applications, d
 
 ## Requirements
 
-Choose the harnesses that you want to use. You do not need all seven.
+Choose the harnesses that you want to use. You do not need all eight.
 
 | Requirement | When you need it |
 | --- | --- |
@@ -87,18 +87,18 @@ If you run bootstrap from another directory, it copies the package to the centra
 6. Open a terminal in the extracted directory.
 7. Run the bootstrap command for your platform from the previous section.
 
-For release `v1.4.0`, these commands calculate the archive hash:
+For release `v1.5.0`, these commands calculate the archive hash:
 
 ```sh
 # macOS
-shasum -a 256 agentic-dotnet-1.4.0.tar.gz
+shasum -a 256 agentic-dotnet-1.5.0.tar.gz
 
 # Linux
-sha256sum agentic-dotnet-1.4.0.tar.gz
+sha256sum agentic-dotnet-1.5.0.tar.gz
 ```
 
 ```powershell
-Get-FileHash .\agentic-dotnet-1.4.0.zip -Algorithm SHA256
+Get-FileHash .\agentic-dotnet-1.5.0.zip -Algorithm SHA256
 ```
 
 Use the actual archive name for another release. Continue only when the hash matches.
@@ -170,13 +170,14 @@ The scripts use links, imports, or generated adapters to distribute the central 
 | Kilo | POSIX scripts prepare global instructions, Microsoft Learn MCP, and official .NET skill paths. | `~/.agents/skills/<skill-name>` |
 | OMP | Global `AGENTS.md`, official .NET marketplace plugins, and Microsoft Learn MCP merged into `~/.omp/agent/mcp.json`. | `~/.agents/skills/<skill-name>` |
 | OpenCode | Global `AGENTS.md`, Microsoft Learn MCP, and official .NET skill directories merged into `~/.config/opencode/opencode.json`. | `~/.agents/skills/<skill-name>` |
+| Pi | Global `AGENTS.md`, Microsoft Learn MCP merged into `~/.pi/agent/mcp.json`, and official .NET skill directories merged into `~/.pi/agent/settings.json`. | `~/.agents/skills/<skill-name>` |
 | T3 Code | A host. It starts Claude Code, Codex, OpenCode, and other providers. Each provider uses its own row above. Doctor checks the providers that T3 Code runs. | Not applicable |
 
 `~` means your home directory. Windows uses the equivalent paths under your user profile.
 
 Windows tries symbolic links first. Without link permission, sync uses generated instruction files and directory junctions for skills.
 
-Both platform scripts expose the shared skills to all seven harnesses. The PowerShell scripts configure the remaining instructions, plugins, and MCP integration for Codex, Claude Code, OMP, OpenCode, and Copilot CLI.
+Both platform scripts expose the shared skills to all eight harnesses. The PowerShell scripts configure the remaining instructions, plugins, and MCP integration for Codex, Claude Code, OMP, OpenCode, Pi, and Copilot CLI.
 
 Cursor plugins are generated deployment copies under `~/.cursor/plugins/local`. Their source remains central or in the reviewed official cache. External-target plugin symlinks are not used. Sync backs up managed deployments and refuses unreviewed local edits. Check Customize after a reload to confirm runtime loading.
 
@@ -190,6 +191,8 @@ OMP consumes the central sources through its native mechanisms. `~/.omp/agent/AG
 
 OpenCode consumes the central sources through its native mechanisms. Setup needs an existing `~/.config/opencode` directory. The file `~/.config/opencode/AGENTS.md` links the global instructions. Without that link, OpenCode does not send the shared instructions to the model. The `@` import in `~/.claude/CLAUDE.md` does not reach OpenCode. OpenCode discovers shared skills from `~/.agents/skills`. Sync merges the Microsoft Learn MCP entry and the official .NET skill directories into `opencode.json`. It lists only skill directories that exist, because OpenCode 2.2.5 loads no skills when the first listed path is missing. The merge preserves all other settings, including provider keys. It stops with a warning when the file is not strict JSON. A running OpenCode background service keeps its old configuration until you run `opencode reload`.
 
+Pi consumes the central sources through its native mechanisms. Setup needs an existing `~/.pi/agent` directory. The file `~/.pi/agent/AGENTS.md` links the global instructions. Pi discovers shared skills from `~/.agents/skills`. Pi has no `dotnet/skills` marketplace, so sync lists the official .NET skill directories in the `skills` array of `~/.pi/agent/settings.json`. It lists only directories that exist. Sync also merges the Microsoft Learn MCP entry into `~/.pi/agent/mcp.json`. The merge preserves all other settings and servers. It stops with a warning when a file is not strict JSON. Sync does not follow `PI_CODING_AGENT_DIR`. See the [Pi adapter notes](adapters/pi/README.md).
+
 Missing applications produce warnings. Install the application separately. Then run bootstrap again.
 
 ### T3 Code
@@ -198,7 +201,7 @@ T3 Code is a desktop host. It has no instruction, skill, or MCP settings of its 
 
 | T3 provider | Prepared by |
 | --- | --- |
-| `claudeAgent` | The Claude Code row in the table above. |
+| `claudeAgent` | The Claude Code row in the table above. An instance with a custom `homePath` gets the same setup when `config/claude-homes.json` lists that home (see below). |
 | `codex` | The Codex row. |
 | `opencode` | The OpenCode row. This provider needs the `AGENTS.md` link to receive the shared instructions. |
 | `cursor` | The Cursor row. |
@@ -213,6 +216,16 @@ To use the package with T3 Code:
 4. Run the doctor.
 
 T3 Code lists skills for Claude Code and Codex. It lists none for OpenCode, but OpenCode still loads them. A remote T3 environment runs providers on its own machine. Run this package on the machine that hosts the T3 server. See the [T3 Code adapter](adapters/t3code/README.md) for limits.
+
+### Extra Claude Code homes
+
+A T3 Code provider such as ClaudePersonal runs Claude Code with its own configuration directory (`CLAUDE_CONFIG_DIR`, for example `~/.claude_personal`). That home does not read `~/.claude`. List each such home in `config/claude-homes.json`. Sync skips homes that do not exist. For each listed home:
+
+- Sync writes `CLAUDE.md` with the managed import of `instructions/global.md`. It links every canonical skill into `<home>/skills`. It keeps other entries, such as `skills/synced`.
+- Install runs the Claude Code plugin commands with `CLAUDE_CONFIG_DIR` set to that home. It adds the `dotnet-agent-skills` marketplace, installs the plugins from `config/plugins.yaml`, and adds Microsoft Learn MCP once. It saves `.claude.json` and `settings.json` under `backups/install-<timestamp>/` before the first change.
+- Doctor checks the import, the skill links, the plugins, and the MCP entry for each home.
+
+Start a new thread after sync. A running session keeps its old instructions. The home `~/.claude-openrouter` is not listed. It uses a gateway with its own settings, so add it only after you review them.
 
 ### Hosted and remote agents
 
@@ -244,7 +257,7 @@ Then check the running harness:
 
 1. Start a fresh agent session.
 2. Check that its skill list contains `asd-ste100`, `j-space`, and `grilling`.
-3. Ask it to identify the shared text-output and J-Space rules.
+3. Ask it to identify the shared text-output and J-Space rules. A direct question should not load `j-space`.
 4. Check a normal answer for clear sentences and preserved technical meaning.
 
 In Copilot CLI, use `/skills reload`, `/skills list`, and `/skills info asd-ste100`. See the [Copilot skill guide](https://docs.github.com/en/copilot/how-tos/copilot-cli/customize-copilot/add-skills).
@@ -252,6 +265,8 @@ In Copilot CLI, use `/skills reload`, `/skills list`, and `/skills info asd-ste1
 In OMP, run `omp skill list` and `omp plugin list`. The skill list should include `asd-ste100`, `j-space`, and `grilling` with the `agents:user` source. The plugin list should show each `*@dotnet-agent-skills` entry.
 
 In Cursor, open the Skills view under Customize. See the [Cursor skill guide](https://cursor.com/docs/skills). Use the current skill picker or reload command in other harnesses.
+
+In Pi, run `pi mcp list` to check the Microsoft Learn connection. Start a new session and type `/skill:` to see the skill commands. The list should include `asd-ste100`, `j-space`, `grilling`, and the official .NET skills. Pi shows skills only when the `read` tool is available.
 
 In OpenCode, start a new session. Ask it to identify the shared text-output rule. Run `opencode reload` first when a background service is running.
 
@@ -265,15 +280,17 @@ The repository includes 22 skills. Bootstrap installs their files without a sepa
 
 | Collection | Purpose | Start here |
 | --- | --- | --- |
-| ASD-STE100 | Clear text for people and agents. The shared instructions require it for all authored text. | [Source and use](skills/ASD-STE100.md) |
-| J-Space Cognition Suite | Task state, source evidence, verification, and recovery across skill workflows. | [Source and use](skills/J-SPACE.md) |
+| ASD-STE100 | Clear text for people and agents. The shared instructions load it for procedures, tool descriptions, errors, agent instructions, and documentation. | [Source and use](skills/ASD-STE100.md) |
+| J-Space Cognition Suite | Task state, source evidence, verification, and recovery for multi-stage tasks. | [Source and use](skills/J-SPACE.md) |
 | Matt Pocock, 18 skills | Specialist planning, debugging, testing, teaching, and agent-document workflows. | [Inventory and overlap review](skills/MATTPOCOCK.md) |
 | Alibaba-based code review | Scope-aware Git review, with direct source review when OCR is unavailable. | [Source, tools, and privacy](skills/CODE-REVIEW.md) |
 | Impeccable 4.3.1 | Interface design, audits, and visual changes. | [Source and runtime](skills/IMPECCABLE.md) |
 
 ### ASD-STE100
 
-The [text-output rule](instructions/global.md#text-output) requires agents to load `asd-ste100` before their first authored text. It covers answers, questions, progress messages, documentation, comments, commit messages, and UI text.
+The [text-output rule](instructions/global.md#text-output) applies a compact set of writing rules to all authored text. That covers answers, questions, progress messages, documentation, comments, commit messages, and UI text. Agents load the full `asd-ste100` skill for procedures, tool descriptions, errors, agent instructions, system prompts, and documentation. They also load it when the user asks for STE text.
+
+The skill is about 16 KB. Loading it only for those triggers keeps it out of short answers. Anthropic and OpenAI both advise a short always-on instruction file, with procedures loaded on demand.
 
 Agents use Strict mode for procedures and tool instructions. They use STE-flavored mode for other prose. They must preserve facts, uncertainty, technical terms, and the requested language.
 
@@ -291,8 +308,8 @@ The skill guides writing. It does not intercept responses or prove certified ASD
 
 ### J-Space
 
-The [J-Space rule](instructions/global.md#j-space-task-control) requires agents to load `j-space` before task execution, including other skill workflows.
-Agents select its lightest suitable level. Direct answers use `low` without persistent setup.
+The [J-Space rule](instructions/global.md#j-space-task-control) loads `j-space` when a task has several dependent stages, spans several files or sessions, coordinates agents, or needs durable state. Direct answers, single lookups, and small edits do not load it.
+After loading, agents select its lightest suitable level.
 
 The complete suite includes 13 modules and Python helpers for persistent state and verification gates.
 Its controllers need Python 3.10 or later. Installation prepares discovery through the existing shared skill paths.
@@ -300,7 +317,7 @@ Check [source and verification details](skills/J-SPACE.md) for the pinned revisi
 
 ### Matt Pocock skills
 
-Request a retained skill by name, such as `$grilling` or `$tdd` in Codex. J-Space supplies shared task control.
+Request a retained skill by name, such as `$grilling` or `$tdd` in Codex. J-Space supplies task control for larger tasks.
 Use `grilling` with `domain-modeling` when a planning interview needs glossary or ADR updates.
 The [overlap review](skills/MATTPOCOCK.md#overlap-review) records the six removed skills and their replacements.
 
@@ -410,7 +427,7 @@ The current selection contains:
 - `dotnet`, `dotnet-aspnetcore`, `dotnet-data`, and `dotnet-nuget`.
 - `dotnet-msbuild`, `dotnet-diag`, `dotnet-upgrade`, `dotnet-maui`, `dotnet-blazor`, and `dotnet-ai`.
 
-The installer excludes the `excluded_by_default` group. That group contains testing, advanced, template-engine, and .NET 11 plugins.
+The installer excludes the `excluded_by_default` group. That group contains testing, advanced, template-engine, .NET 11, and Windows Forms plugins.
 
 Edit the selection before installation if you need a smaller set. Deleting an entry does not uninstall an existing marketplace plugin. Use the harness's supported uninstall command when needed.
 
@@ -558,6 +575,7 @@ There is no automatic uninstall script. To disconnect a harness:
 | OpenCode loads no skills. | Check the `skills` list in `opencode.json`. A missing first path stops all loading. Run sync. |
 | T3 Code shows no skills for OpenCode. | T3 Code does not list OpenCode skills. Run the doctor to check the OpenCode files. |
 | Doctor warns about a T3 custom home path. | Sync configures default homes only. Configure that home separately. |
+| Pi misses the rules or skills. | Check that `~/.pi/agent` exists. Run sync. Run `/reload` or start a new Pi session. A custom `PI_CODING_AGENT_DIR` is not configured. |
 | An OMP named profile misses the rules. | The scripts target the default profile (`~/.omp/agent`). Rerun sync for the profile's own agent directory or launch without `--profile`. |
 | An update leaves an old plugin. | Uninstall that plugin through its harness. Selection changes do not uninstall existing plugins. |
 

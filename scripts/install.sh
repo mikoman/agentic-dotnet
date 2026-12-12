@@ -44,6 +44,7 @@ if [ "$SKIP_PLUGINS" -eq 0 ]; then
   if [ -d '/Applications/Cursor.app' ] || command -v cursor-agent >/dev/null 2>&1; then NEED_CACHE=1; fi
   if [ -d "${USER_HOME}/.config/kilo" ]; then NEED_CACHE=1; fi
   if [ -d "${USER_HOME}/.config/opencode" ]; then NEED_CACHE=1; fi
+  if [ -d "${USER_HOME}/.pi/agent" ]; then NEED_CACHE=1; fi
 fi
 
 "${ROOT_DIR}/scripts/sync.sh"
@@ -68,6 +69,13 @@ if [ -d "${USER_HOME}/.config/opencode" ]; then
   # Sync ran before the official cache existed. Merge again so OpenCode lists its skill directories.
   if ! node "${ROOT_DIR}/scripts/opencode-config-merge.js" "${USER_HOME}/.config/opencode/opencode.json" "${ROOT_DIR}/backups/install-$(date '+%Y-%m-%d-%H%M%S')"; then
     warn 'OpenCode config merge failed'
+  fi
+fi
+
+if [ -d "${USER_HOME}/.pi/agent" ]; then
+  # Sync ran before the official cache existed. Merge again so Pi lists its skill directories.
+  if ! node "${ROOT_DIR}/scripts/pi-config-merge.js" "${USER_HOME}/.pi/agent" "${ROOT_DIR}/backups/install-$(date '+%Y-%m-%d-%H%M%S')"; then
+    warn 'Pi config merge failed'
   fi
 fi
 
@@ -105,6 +113,20 @@ if [ -d "${USER_HOME}/.config/opencode" ]; then
   note 'OpenCode has no native dotnet/skills plugin marketplace; official skills are listed in ~/.config/opencode/opencode.json'
 else
   warn 'OpenCode config directory not present; its instructions, MCP, and official skills are not wired'
+fi
+
+if [ -d "${USER_HOME}/.pi/agent" ]; then
+  for plugin in "${PLUGINS[@]}"; do
+    source_path="${DOTNET_SKILLS_CHECKOUT}/plugins/${plugin}/skills"
+    if [ -d "$source_path" ]; then
+      note "Pi official skills ready: $plugin"
+    else
+      warn "Pi official skills missing in cache: $plugin"
+    fi
+  done
+  note 'Pi has no native dotnet/skills plugin marketplace; official skills are listed in ~/.pi/agent/settings.json'
+else
+  warn 'Pi agent directory not present; its instructions, MCP, and official skills are not wired'
 fi
 
 if command -v copilot >/dev/null 2>&1; then

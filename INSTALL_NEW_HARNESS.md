@@ -64,7 +64,7 @@ Generated adapters must contain a managed marker and direct maintainers to edit 
 
 Include the complete canonical instructions, including [GitNexus indexing and code discovery](instructions/global.md#gitnexus-indexing-and-code-discovery). Preserve those mandatory indexing and freshness rules when integrating third-party skills, hooks, or MCP tools; keep the rules in the canonical source instead of maintaining harness-specific copies. Preparing a harness does not run indexing in application repositories.
 
-Include the [text-output rule](instructions/global.md#text-output) in every instruction adapter. It requires `asd-ste100` for all authored text. Keep this rule in the canonical source. It overrides the skill's narrower upstream triggers.
+Include the [text-output rule](instructions/global.md#text-output) in every instruction adapter. It applies compact writing rules to all authored text. It loads `asd-ste100` for procedures, tool descriptions, errors, inter-agent instructions, system prompts, and documentation. Keep this rule in the canonical source. It overrides the skill's creative-text exclusions.
 
 Include the [task and skill selection rules](instructions/global.md#task-and-skill-selection) in every adapter. Select skills from the affected component's technology and the requested task. Keep .NET rules conditional on .NET work. Preserve the skill's invocation policy. Report available skills separately from skills selected for a task.
 
@@ -80,7 +80,7 @@ Personal and reviewed third-party reusable skills physically live only under `sk
 - Do not copy skill contents.
 - Do not centralize standard .NET knowledge already maintained by the official `dotnet/skills` project.
 
-The checked-in library includes ASD-STE100, Impeccable, Alibaba-based code review, and 24 Matt Pocock skills. See [maintenance](MAINTENANCE.md) for source records. Expose the canonical tree instead of hard-coding that list. Keep each complete directory, including invocation metadata, references, templates, and licenses. Preserve explicit-only restrictions. If a harness cannot enforce them, disclose that limit instead of deleting the restrictions.
+The checked-in library includes ASD-STE100, Impeccable, Alibaba-based code review, J-Space, and 18 Matt Pocock skills. See [maintenance](MAINTENANCE.md) for source records. Expose the canonical tree instead of hard-coding that list. Keep each complete directory, including invocation metadata, references, templates, and licenses. Preserve explicit-only restrictions. If a harness cannot enforce them, disclose that limit instead of deleting the restrictions.
 
 The existing discovery paths are:
 
@@ -92,6 +92,7 @@ The existing discovery paths are:
 | Cursor | `~/.agents/skills/<skill-name>` |
 | Kilo | `~/.agents/skills/<skill-name>` |
 | OpenCode | `~/.agents/skills/<skill-name>` |
+| Pi | `~/.agents/skills/<skill-name>` |
 
 Every entry points to the same `skills/<skill-name>` directory. Windows uses symlinks or directory junctions. Verify the new harness's current discovery support before adding another path, and preserve unrelated skills with colliding names for review.
 
@@ -158,7 +159,9 @@ Also verify:
 - every installed canonical skill is discoverable through the harness's supported skill path, with supporting files intact; check the skill picker/list in installed harnesses and report prepared paths separately when a harness is absent;
 - generated adapters match the canonical source;
 - the harness receives the text-output rule and can load `asd-ste100`, including its references and linter;
-- a fresh session can identify this rule and apply the skill to a normal answer without an explicit skill request;
+- a fresh session can identify this rule and applies the inline writing rules to a normal answer;
+- a fresh session loads `asd-ste100` for a tool description without an explicit skill request;
+- a fresh session does not load `j-space` for a direct answer, and loads it for a multi-stage task;
 - each harness's instruction link, import, or generated adapter includes the canonical GitNexus workflow; distinguish configured paths from instructions loaded in a running session;
 - each adapter includes component-level skill selection and conditional .NET rules;
 - repeated installation produces no duplicate plugin or MCP entries;
@@ -193,5 +196,5 @@ Integrate <HARNESS> with my existing centralized coding-agent setup.
 
 Preserve language-aware skill selection from instructions/global.md. Apply .NET rules only to affected .NET components.
 
-Read ~/.agentic-dotnet/INSTALL_NEW_HARNESS.md completely and execute it as the installation contract. Treat ~/.agentic-dotnet as the source of truth. Inspect current local help and official documentation before choosing configuration or plugin commands. Expose the entire central skills tree, including ASD-STE100, Impeccable, and the Matt Pocock collection listed in skills/MATTPOCOCK.md, through supported discovery paths without separate copies or duplicate plugins. Distribute the canonical text-output rule so the harness must use asd-ste100 for all authored text. Preserve unrelated configuration and secrets, create a timestamped backup before replacement, make the integration idempotent, extend install/sync/doctor and documentation, run verification, and report unsupported capabilities accurately. Do not modify or commit application repositories or run per-project skill setup as part of harness installation.
+Read ~/.agentic-dotnet/INSTALL_NEW_HARNESS.md completely and execute it as the installation contract. Treat ~/.agentic-dotnet as the source of truth. Inspect current local help and official documentation before choosing configuration or plugin commands. Expose the entire central skills tree, including ASD-STE100, Impeccable, and the Matt Pocock collection listed in skills/MATTPOCOCK.md, through supported discovery paths without separate copies or duplicate plugins. Distribute the canonical text-output rule so the harness applies its writing rules to all authored text and loads asd-ste100 for its triggers. Preserve unrelated configuration and secrets, create a timestamped backup before replacement, make the integration idempotent, extend install/sync/doctor and documentation, run verification, and report unsupported capabilities accurately. Do not modify or commit application repositories or run per-project skill setup as part of harness installation.
 ```

@@ -16,6 +16,7 @@ $PluginConfig = Join-Path $RootDir 'config\plugins.yaml'
 $UserHome = [Environment]::GetFolderPath('UserProfile')
 if ($env:AGENTIC_DOTNET_USER_HOME) { $UserHome = $env:AGENTIC_DOTNET_USER_HOME }
 $OpenCodeDir = Join-Path $UserHome '.config\opencode'
+$PiDir = Join-Path $UserHome '.pi\agent'
 
 function Write-Note([string]$Message) {
     Write-Host "[install] $Message"
@@ -88,6 +89,19 @@ if (Test-Path -LiteralPath $OpenCodeDir -PathType Container) {
     if ($LASTEXITCODE -ne 0) { Write-InstallWarning 'OpenCode config merge failed' }
 } else {
     Write-InstallWarning 'OpenCode config directory not present; its instructions, MCP, and official skills are not wired'
+}
+
+if (Test-Path -LiteralPath $PiDir -PathType Container) {
+    if (-not $cursorPresent -and -not (Test-Path -LiteralPath $OpenCodeDir -PathType Container)) {
+        & node (Join-Path $RootDir 'scripts\official-cache.js')
+        if ($LASTEXITCODE -ne 0) { Write-InstallWarning 'Official skill source preparation failed. Pi official skills are not wired.' }
+    }
+    # Sync ran before the official cache existed. Merge again so Pi lists its skill directories.
+    $BackupStamp = Get-Date -Format 'yyyy-MM-dd-HHmmss'
+    & node (Join-Path $RootDir 'scripts\pi-config-merge.js') $PiDir (Join-Path $RootDir "backups\install-$BackupStamp")
+    if ($LASTEXITCODE -ne 0) { Write-InstallWarning 'Pi config merge failed' }
+} else {
+    Write-InstallWarning 'Pi agent directory not present; its instructions, MCP, and official skills are not wired'
 }
 
 & node (Join-Path $RootDir 'scripts\install-native.js')
