@@ -2,6 +2,10 @@
 
 All notable changes to this project are documented here.
 
+## Unreleased
+
+- Updated Impeccable from `skill-v4.3.1` to `skill-v4.13.16` (commit `df119e7`). The bundled engine moves from `0.1.5` to `0.1.51`. The launcher now verifies engine downloads against pinned digests in `scripts/engine-checksums.txt`. The release adds 12 files: mode and critique references, a motion reviewer agent, and the checksum list. Local `SKILL.md` changes are kept. The earlier copy is backed up under `backups/`.
+
 ## 1.5.0 - 2026-12-12
 
 - Changed `asd-ste100` and `j-space` from always-loaded to on-demand. Together they added about 28 KB to every session. A compact set of writing rules in `instructions/global.md` now applies to all text. The full `asd-ste100` skill loads for procedures, tool descriptions, errors, agent instructions, system prompts, and documentation. `j-space` loads for multi-stage, multi-file, multi-session, or multi-agent tasks. Updated the install contract, guides, and source records.
